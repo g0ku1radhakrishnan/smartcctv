@@ -1,0 +1,325 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings - Smart CCTV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --primary-accent: #3b82f6;
+            --success-accent: #10b981;
+            --danger-accent: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(239, 68, 68, 0.1) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .glass-panel {
+            background: var(--surface-color);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .dashboard-nav {
+            padding: 15px 30px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-brand {
+            font-weight: 700;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .nav-brand i { color: var(--primary-accent); }
+        .nav-brand:hover { color: white; }
+
+        /* Controls & Settings */
+        .control-group { margin-bottom: 20px; }
+        .control-label { font-weight: 600; margin-bottom: 10px; display: block; font-size: 0.9rem; color: var(--text-muted);}
+        
+        .form-switch .form-check-input {
+            width: 3em;
+            height: 1.5em;
+            background-color: rgba(255,255,255,0.2);
+            border: none;
+            cursor: pointer;
+        }
+        .form-switch .form-check-input:checked {
+            background-color: var(--success-accent);
+        }
+        .switch-label-armed { color: var(--success-accent); font-weight: bold; margin-left:10px;}
+        .switch-label-disarmed { color: var(--danger-accent); font-weight: bold; margin-left:10px;}
+
+        .form-control-dark {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 8px;
+            padding: 10px 15px;
+        }
+        .form-control-dark:focus {
+            background: rgba(0,0,0,0.4);
+            border-color: var(--primary-accent);
+            color: white;
+            box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25);
+        }
+
+        input[type=range] {
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            appearance: none;
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: var(--primary-accent);
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px rgba(59,130,246,0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1050;">
+        <div id="actionToast" class="toast glass-panel" role="alert" aria-live="assertive" aria-atomic="true" style="padding: 0;">
+            <div class="toast-header" style="background: rgba(0,0,0,0.3); color: white; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                <i class="fas fa-check-circle text-success me-2"></i>
+                <strong class="me-auto">Success</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                Settings updated successfully.
+            </div>
+        </div>
+    </div>
+
+    <nav class="dashboard-nav">
+        <a href="{% url 'index' %}" class="nav-brand">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Dashboard</span>
+        </a>
+        <div class="text-white fw-bold fs-5">
+            <i class="fas fa-cog text-primary me-2"></i> Control Panel Settings
+        </div>
+    </nav>
+
+    <div class="container mb-5" style="max-width: 800px;">
+        <div class="glass-panel">
+            <h3 class="mb-4" style="border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+                <i class="fas fa-shield-alt text-info me-2"></i> AI Detection Engine Settings
+            </h3>
+            
+            <div class="row align-items-center mb-4">
+                <div class="col-8">
+                    <h5>Master Arm Switch</h5>
+                    <p class="text-muted small mb-0">Completely enable or disable the AI detection algorithms.</p>
+                </div>
+                <div class="col-4 text-end">
+                    <div class="form-check form-switch fs-3 mb-0 d-inline-block">
+                        <input class="form-check-input" type="checkbox" role="switch" id="armedSwitch" {% if settings.is_armed %}checked{% endif %}>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row align-items-center mb-4">
+                <div class="col-8">
+                    <h5>Phone Alerts & Sirens</h5>
+                    <p class="text-muted small mb-0">Allow the system to dial the emergency contacts when armed.</p>
+                </div>
+                <div class="col-4 text-end">
+                    <div class="form-check form-switch fs-3 mb-0 d-inline-block">
+                        <input class="form-check-input" type="checkbox" role="switch" id="alertsSwitch" {% if settings.alerts_enabled %}checked{% endif %}>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-group mt-4 p-4" style="background: rgba(0,0,0,0.2); border-radius: 12px;">
+                <label class="control-label d-flex justify-content-between fs-5 mb-3">
+                    Model Confidence Threshold
+                    <span id="sensitivityVal" class="text-info fw-bold">{{ settings.sensitivity }}%</span>
+                </label>
+                <input type="range" class="form-range" id="sensitivitySlider" min="1" max="100" value="{{ settings.sensitivity }}">
+                <div class="d-flex justify-content-between mt-2 text-muted" style="font-size:0.85rem;">
+                    <span>Lower (Strict, Fewer False Alarms)</span>
+                    <span>Higher (Lenient, Catches Everything)</span>
+                </div>
+            </div>
+
+            <div class="mt-4 pt-4 text-end">
+                <button class="btn btn-primary btn-lg px-5" style="border-radius:8px; font-weight:600;" onclick="saveControls()">Save AI Engine Controls</button>
+            </div>
+        </div>
+
+        <div class="glass-panel mt-4">
+            <h3 class="mb-4" style="border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;">
+                <i class="fas fa-address-book text-success me-2"></i> Communication Configuration
+            </h3>
+
+            <form id="contactForm" onsubmit="saveContacts(event)">
+                <div class="mb-4">
+                    <label class="control-label fs-6">Primary Emergency Number (Twilio Routing)</label>
+                    <div class="input-group input-group-lg mt-2">
+                        <span class="input-group-text" style="background: rgba(0,0,0,0.2); border-color:var(--border-color); color:var(--text-muted);"><i class="fas fa-phone-alt"></i></span>
+                        <input type="text" class="form-control form-control-dark" id="primaryPhone" value="{{ settings.primary_phone }}" required>
+                    </div>
+                    <small class="text-danger mt-2 d-block"><i class="fas fa-exclamation-triangle"></i> Ensure country code is included (e.g., +1 for US, +91 for IN).</small>
+                </div>
+
+                <div class="mb-4 mt-5">
+                    <label class="control-label fs-6">Secondary Number (Backup Routing)</label>
+                    <div class="input-group input-group-lg mt-2">
+                        <span class="input-group-text" style="background: rgba(0,0,0,0.2); border-color:var(--border-color); color:var(--text-muted);"><i class="fas fa-mobile"></i></span>
+                        <input type="text" class="form-control form-control-dark" id="secondaryPhone" value="{{ settings.secondary_phone }}" placeholder="Optional Backup Number">
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 text-end">
+                    <button type="submit" class="btn btn-success btn-lg px-5" style="border-radius:8px; font-weight:600;">Save Phone Registry</button>
+                </div>
+            </form>
+        <div class="glass-panel mt-4">
+            <div class="row align-items-center">
+                <div class="col-8">
+                    <h3 class="mb-1" style="font-weight: 600;">
+                        <i class="fas fa-video text-warning me-2"></i> Camera Integration
+                    </h3>
+                    <p class="text-muted small mb-0 mt-2">Add, Edit, or Remove RTSP IP Cameras and Webcams.</p>
+                </div>
+                <div class="col-4 text-end">
+                    <a href="{% url 'manage_cameras' %}" class="btn btn-warning btn-lg px-4" style="border-radius:8px; font-weight:600; color:#000;">
+                        <i class="fas fa-cogs me-1"></i> Manage Cameras
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        function showToast(message) {
+            document.getElementById('toastMessage').innerText = message;
+            const toast = new bootstrap.Toast(document.getElementById('actionToast'));
+            toast.show();
+        }
+
+        const sensitivitySlider = document.getElementById('sensitivitySlider');
+        const sensitivityVal = document.getElementById('sensitivityVal');
+
+        sensitivitySlider.addEventListener('input', function() {
+            sensitivityVal.innerText = this.value + '%';
+        });
+
+        function saveControls() {
+            const isArmed = document.getElementById('armedSwitch').checked;
+            const alertsEnabled = document.getElementById('alertsSwitch').checked;
+            const sensitivity = sensitivitySlider.value;
+            
+            const formData = new FormData();
+            formData.append('is_armed', isArmed);
+            formData.append('alerts_enabled', alertsEnabled);
+            formData.append('sensitivity', sensitivity);
+
+            fetch("{% url 'update_settings' %}", {
+                method: "POST",
+                headers: { "X-CSRFToken": csrftoken },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.status === "success") {
+                    showToast("AI Engine Controls applied successfully.");
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+        function saveContacts(e) {
+            e.preventDefault();
+            const primary = document.getElementById('primaryPhone').value;
+            const secondary = document.getElementById('secondaryPhone').value;
+            
+            const formData = new FormData();
+            formData.append('primary_phone', primary);
+            formData.append('secondary_phone', secondary);
+
+            fetch("{% url 'update_settings' %}", {
+                method: "POST",
+                headers: { "X-CSRFToken": csrftoken },
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.status === "success") {
+                    showToast("Communications setup updated successfully.");
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+    </script>
+</body>
+</html>

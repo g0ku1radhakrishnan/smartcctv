@@ -1,0 +1,188 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Cameras - Smart CCTV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --primary-accent: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(239, 68, 68, 0.1) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0;
+            padding-bottom: 40px;
+        }
+
+        .glass-panel {
+            background: var(--surface-color);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .dashboard-nav {
+            padding: 15px 30px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-brand {
+            font-weight: 700;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .nav-brand i { color: var(--primary-accent); }
+        .nav-brand:hover { color: white; }
+
+        .form-control-dark {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 8px;
+            padding: 10px 15px;
+        }
+        .form-control-dark:focus {
+            background: rgba(0,0,0,0.4);
+            border-color: var(--primary-accent);
+            color: white;
+            box-shadow: 0 0 0 0.25rem rgba(59, 130, 246, 0.25);
+        }
+
+        .camera-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            margin-bottom: 15px;
+        }
+        
+        .camera-card:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.1);
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav class="dashboard-nav">
+        <a href="{% url 'settings_page' %}" class="nav-brand">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Settings</span>
+        </a>
+        <div class="text-white fw-bold fs-5 d-flex align-items-center gap-3">
+            <div><i class="fas fa-video text-warning me-2"></i> Manage Cameras</div>
+        </div>
+    </nav>
+
+    <div class="container mb-5">
+        {% if messages %}
+        <div class="mb-4">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show bg-opacity-75" role="alert" style="background-color: var(--surface-color); border: 1px solid var(--border-color); color: var(--text-main);">
+                    {{ message }}
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-4">
+                <div class="glass-panel h-100">
+                    <h4 class="mb-4" style="font-weight: 600; font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                        <i class="fas fa-plus-circle text-success me-2"></i> Add New Camera
+                    </h4>
+                    
+                    <form action="{% url 'add_camera' %}" method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size: 0.9rem; color: var(--text-muted); font-weight: 500;">Camera Name</label>
+                            <input type="text" name="name" class="form-control form-control-dark" placeholder="e.g. Front Door" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label" style="font-size: 0.9rem; color: var(--text-muted); font-weight: 500;">Source Endpoint</label>
+                            <input type="text" name="source" class="form-control form-control-dark" placeholder="e.g. 0 or rtsp://..." required>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">Use 0, 1 for webcams, or an RTSP url for IP cameras.</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" style="font-weight: 600; border-radius: 8px;">
+                            Add Camera
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                <div class="glass-panel h-100">
+                    <h4 class="mb-4" style="font-weight: 600; font-size: 1.1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                        <i class="fas fa-list text-info me-2"></i> Configured Cameras
+                    </h4>
+                    
+                    {% if cameras %}
+                        {% for camera in cameras %}
+                        <div class="camera-card">
+                            <div>
+                                <h5 class="mb-1" style="font-size: 1rem; font-weight: 600;">{{ camera.name }}</h5>
+                                <div class="text-muted" style="font-size: 0.85rem;"><i class="fas fa-link me-1"></i> {{ camera.source }}</div>
+                            </div>
+                            <div>
+                                <form action="{% url 'delete_camera' camera.id %}" method="post" onsubmit="return confirm('Are you sure you want to delete this camera?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" style="border-radius: 8px;">
+                                        <i class="fas fa-trash-alt"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-camera-slash text-muted mb-3" style="font-size: 3rem; opacity: 0.5;"></i>
+                            <h5 style="color: var(--text-muted);">No cameras configured yet</h5>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

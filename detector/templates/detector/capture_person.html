@@ -1,0 +1,474 @@
+{% extends "detector/index.html" %}
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div id="captureWizard" class="card bg-dark border-secondary text-white shadow-lg overflow-hidden animate__animated animate__fadeIn">
+                <!-- Header -->
+                <div class="card-header border-secondary p-4 d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center gap-3">
+                        <a href="{% url 'manage_persons' %}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        <h3 class="mb-0">Add New Person</h3>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <button onclick="toggleDebug()" class="btn btn-outline-warning btn-sm">
+                            <i class="fas fa-terminal me-1"></i> Diagnostics
+                        </button>
+                        <a href="{% url 'index' %}" class="btn btn-outline-info btn-sm">
+                            <i class="fas fa-home me-1"></i> Dashboard
+                        </a>
+                        <div class="step-indicator">
+                            <span class="badge rounded-pill bg-primary" id="stepBadge">Step 1: Identity</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-0">
+                    <!-- Step 1: Info -->
+                    <div id="step1" class="p-5">
+                        <div class="row align-items-center">
+                            <div class="col-md-6 mb-4 mb-md-0 d-flex justify-content-center">
+                                <div class="icon-circle bg-primary-soft">
+                                    <i class="fas fa-id-card fa-5x text-primary opacity-75"></i>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h4 class="mb-4">Person Details</h4>
+                                <div class="mb-3">
+                                    <label class="form-label text-muted small uppercase fw-bold">Full Name</label>
+                                    <input type="text" id="personName" class="form-control form-control-lg bg-dark border-secondary text-white" 
+                                           placeholder="e.g. John Doe" required>
+                                </div>
+                                <div class="mb-4">
+                                    <label class="form-label text-muted small uppercase fw-bold">Relationship</label>
+                                    <select id="personRelationship" class="form-select form-select-lg bg-dark border-secondary text-white">
+                                        <option value="Family">Family</option>
+                                        <option value="Friend">Friend</option>
+                                        <option value="Staff">Staff</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
+                                <button onclick="goToStep(2)" id="nextStep1" class="btn btn-primary btn-lg w-100" disabled>
+                                    Continue to Capture <i class="fas fa-arrow-right ms-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Capture -->
+                    <div id="step2" class="d-none">
+                        <div class="row g-0">
+                            <!-- Left: Live Feed -->
+                            <div class="col-md-7 border-end border-secondary bg-black d-flex flex-column">
+                                <div class="position-relative flex-grow-1 d-flex align-items-center justify-content-center min-vh-50">
+                                    <img src="{% url 'video_feed' %}" id="liveStream" class="img-fluid" alt="Live Camera Feed">
+                                    
+                                    <!-- Overlay Indicators -->
+                                    <div id="captureOverlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center pointer-events-none">
+                                        <div class="face-guide border border-primary border-4 opacity-25 rounded-circle" style="width: 300px; height: 350px;"></div>
+                                    </div>
+
+                                    <div id="validationStatus" class="position-absolute bottom-0 start-0 w-100 p-3 bg-gradient-dark d-flex align-items-center justify-content-between">
+                                        <span id="qualityLabel" class="badge bg-secondary">Checking quality...</span>
+                                        <span id="captureCount" class="text-white fw-bold">0 / 10 Photos Captured</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-4 bg-dark">
+                                    <h5 id="directionHint" class="text-center text-primary mb-3">Look directly at the camera</h5>
+                                    <div class="d-flex gap-2">
+                                        <button onclick="capturePhoto()" id="captureBtn" class="btn btn-primary btn-lg flex-grow-1">
+                                            <i class="fas fa-camera me-2"></i> Capture Angle
+                                        </button>
+                                        <button type="button" onclick="document.getElementById('uploadPhotos').click()" class="btn btn-info btn-lg">
+                                            <i class="fas fa-upload me-2"></i> Upload
+                                        </button>
+                                        <input type="file" id="uploadPhotos" class="d-none" multiple accept="image/*" onchange="handleFileUpload(event)">
+                                        <button onclick="goToStep(1)" class="btn btn-outline-secondary btn-lg">
+                                            Back
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Captured Pool -->
+                            <div class="col-md-5 bg-darker p-3">
+                                <h6 class="text-muted small uppercase fw-bold mb-3 d-flex justify-content-between">
+                                    Capture Gallery
+                                    <span id="trainStatus" class="text-success d-none">
+                                        <i class="fas fa-check-circle"></i> Ready to Save
+                                    </span>
+                                </h6>
+                                <div id="capturePool" class="row g-2 overflow-auto" style="max-height: 400px;">
+                                    <!-- Dynamic photo cards go here -->
+                                </div>
+                                
+                                <div class="mt-4 pt-3 border-top border-secondary">
+                                    <div class="progress bg-dark border border-secondary mb-3" style="height: 10px;">
+                                        <div id="captureProgress" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" 
+                                             role="progressbar" style="width: 0%"></div>
+                                    </div>
+                                    <button onclick="savePerson()" id="saveBtn" class="btn btn-success btn-lg w-100" disabled>
+                                        <i class="fas fa-save me-2"></i> Finalize & Enroll
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status / Success Message -->
+                    <div id="stepSuccess" class="d-none p-5 text-center">
+                        <div class="icon-circle bg-success-soft mx-auto mb-4 scale-in">
+                            <i class="fas fa-check fa-4x text-success"></i>
+                        </div>
+                        <h2 class="text-white mb-3">Person Enrolled Successfully</h2>
+                        <p class="text-muted mb-4">Identity signatures have been generated. Recognition will be active immediately.</p>
+                        <a href="{% url 'manage_persons' %}" class="btn btn-primary btn-lg px-5">
+                            Return to Gallery
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bg-black { background-color: #000; }
+    .bg-darker { background-color: #121212; }
+    .bg-primary-soft { background-color: rgba(13, 110, 253, 0.1); }
+    .bg-success-soft { background-color: rgba(25, 135, 84, 0.1); }
+    .bg-gradient-dark { background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); }
+    
+    .icon-circle {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .min-vh-50 { min-height: 50vh; }
+    
+    .photo-thumb {
+        position: relative;
+        aspect-ratio: 1/1;
+        overflow: hidden;
+        border-radius: 8px;
+        border: 2px solid #333;
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-thumb .btn-remove {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        background: rgba(220, 53, 69, 0.8);
+        color: white;
+        border: none;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.6rem;
+    }
+
+    .face-guide {
+        transition: all 0.5s ease;
+    }
+    
+    .scale-in { animation: scaleIn 0.5s cubic-bezier(.17,.67,.83,.67); }
+    @keyframes scaleIn {
+        from { transform: scale(0); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+
+    .pointer-events-none { pointer-events: none; }
+    .uppercase { text-transform: uppercase; letter-spacing: 0.05em; }
+</style>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let capturedPhotos = [];
+    let currentStep = 1;
+    const TOTAL_PHOTOS_REQUIRED = 10;
+    
+    // Hints for multi-angle capture
+    const hints = [
+        "Look squarely at camera",
+        "Look slightly Left",
+        "Look slightly Right",
+        "Tilt Head Up",
+        "Tilt Head Down",
+        "Slightly Smile",
+        "Natural expression",
+        "Distance: Normal",
+        "Distance: Closer",
+        "Last one: Any angle"
+    ];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log("Face Capture JS Initialized");
+        
+        const personNameInput = document.getElementById('personName');
+        const nextStepBtn = document.getElementById('nextStep1');
+        
+        if (personNameInput && nextStepBtn) {
+            personNameInput.addEventListener('input', function(e) {
+                const val = e.target.value.trim();
+                nextStepBtn.disabled = val.length < 1;
+                console.log(`Validation: name='${val}', disabled=${nextStepBtn.disabled}`);
+            });
+        } else {
+            console.error("Critical elements missing from DOM!");
+        }
+    });
+
+    function toggleDebug() {
+        const consoleLog = document.getElementById('debugLog');
+        consoleLog.classList.toggle('d-none');
+    }
+
+    function logDebug(msg) {
+        const consoleLog = document.getElementById('debugLog');
+        if (consoleLog) {
+            consoleLog.classList.remove('d-none');
+            const entry = document.createElement('div');
+            entry.innerText = `> ${new Date().toLocaleTimeString()}: ${msg}`;
+            consoleLog.appendChild(entry);
+            consoleLog.scrollTop = consoleLog.scrollHeight;
+        }
+    }
+
+    function goToStep(step) {
+        console.log(`Navigating to Step: ${step}`);
+        document.getElementById('step1').classList.add('d-none');
+        document.getElementById('step2').classList.add('d-none');
+        document.getElementById('stepSuccess').classList.add('d-none');
+        
+        document.getElementById('step' + step).classList.remove('d-none');
+        
+        if(step === 1) {
+            document.getElementById('stepBadge').innerText = "Step 1: Identity";
+        } else if(step === 2) {
+            document.getElementById('stepBadge').innerText = "Step 2: Capture";
+            updateHint();
+        }
+    }
+
+    function updateHint() {
+        const index = Math.min(capturedPhotos.length, hints.length - 1);
+        document.getElementById('directionHint').innerText = hints[index];
+    }
+
+    async function capturePhoto() {
+        if(capturedPhotos.length >= TOTAL_PHOTOS_REQUIRED) return;
+        
+        const btn = document.getElementById('captureBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Capturing...';
+
+        try {
+            // 1. Get the latest frame from the camera via API
+            const response = await fetch('{% url "api_capture_frame" %}');
+            const data = await response.json();
+            
+            logDebug(`Fetch frame status: ${data.status}`);
+            if(data.status === 'success') {
+                const imgBase64 = data.image;
+                
+                // 2. Perform real-time quality check (Face detection)
+                logDebug("Running quality check...");
+                const qualityResp = await fetch('{% url "api_check_quality" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ image: imgBase64 })
+                });
+                const qualityData = await qualityResp.json();
+                
+                logDebug(`Quality Check: ${qualityData.status} - ${qualityData.message || 'Face Found'}`);
+                
+                // Relaxed mode check: If quality fails but we want to force it
+                if(qualityData.status === 'success') {
+                    addPhotoToPool(imgBase64);
+                    showToast('Quality check passed!', 'success');
+                } else {
+                    // Opportunity for "Relaxed Mode" (Force Add)
+                    const forceAdd = confirm("Face not detected. Would you like to ADD ANYWAY? \n(Use only if lighting is bad but face is visible)");
+                    if(forceAdd) {
+                        logDebug("USER FORCED ADD (RELAXED MODE)");
+                        addPhotoToPool(imgBase64);
+                        showToast('Manually added (Relaxed Mode)', 'warning');
+                    } else {
+                        showToast('Face not detected or poor quality. Try again.', 'danger');
+                    }
+                }
+            } else {
+                logDebug(`Error: ${data.message}`);
+                showToast(data.message, 'danger');
+            }
+        } catch(e) {
+            showToast('Connection error: ' + e.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-camera me-2"></i> Capture Angle';
+            updateHint();
+        }
+    }
+
+    async function handleFileUpload(event) {
+        const files = event.target.files;
+        if (!files) return;
+        
+        for (let i = 0; i < files.length; i++) {
+            if (capturedPhotos.length >= TOTAL_PHOTOS_REQUIRED) {
+                showToast('Maximum 10 photos reached.', 'warning');
+                break;
+            }
+            
+            const file = files[i];
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    let width = img.width;
+                    let height = img.height;
+                    const MAX_WIDTH = 800; // Optimal for face analysis
+                    
+                    if (width > MAX_WIDTH) {
+                        height = Math.round((height * MAX_WIDTH) / width);
+                        width = MAX_WIDTH;
+                    }
+                    
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    // Native JPEG Compression
+                    let imgBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                    if (imgBase64.includes(';base64,')) {
+                         imgBase64 = imgBase64.split(';base64,')[1];
+                    }
+                    addPhotoToPool(imgBase64);
+                    showToast('Uploaded & optimized photo', 'success');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // Clear input to allow re-uploading the same files if needed
+        event.target.value = '';
+    }
+
+    function addPhotoToPool(base64) {
+        capturedPhotos.push(base64);
+        
+        const pool = document.getElementById('capturePool');
+        const col = document.createElement('div');
+        col.className = 'col-4 col-md-3 animate__animated animate__zoomIn';
+        const index = capturedPhotos.length - 1;
+        
+        col.innerHTML = `
+            <div class="photo-thumb">
+                <img src="data:image/jpeg;base64,${base64}">
+                <button class="btn-remove" onclick="removePhoto(${index})"><i class="fas fa-times"></i></button>
+            </div>
+        `;
+        pool.appendChild(col);
+        
+        updateUI();
+    }
+
+    function removePhoto(index) {
+        capturedPhotos.splice(index, 1);
+        renderPool();
+        updateUI();
+    }
+
+    function renderPool() {
+        const pool = document.getElementById('capturePool');
+        pool.innerHTML = '';
+        capturedPhotos.forEach((base64, i) => {
+            const col = document.createElement('div');
+            col.className = 'col-4 col-md-3';
+            col.innerHTML = `
+                <div class="photo-thumb">
+                    <img src="data:image/jpeg;base64,${base64}">
+                    <button class="btn-remove" onclick="removePhoto(${i})"><i class="fas fa-times"></i></button>
+                </div>
+            `;
+            pool.appendChild(col);
+        });
+    }
+
+    function updateUI() {
+        const count = capturedPhotos.length;
+        document.getElementById('captureCount').innerText = `${count} / ${TOTAL_PHOTOS_REQUIRED} Photos Captured`;
+        
+        const progress = (count / TOTAL_PHOTOS_REQUIRED) * 100;
+        document.getElementById('captureProgress').style.width = progress + '%';
+        
+        const saveBtn = document.getElementById('saveBtn');
+        saveBtn.disabled = count < TOTAL_PHOTOS_REQUIRED;
+        
+        if(count >= TOTAL_PHOTOS_REQUIRED) {
+            document.getElementById('trainStatus').classList.remove('d-none');
+        } else {
+            document.getElementById('trainStatus').classList.add('d-none');
+        }
+    }
+
+    async function savePerson() {
+        const name = document.getElementById('personName').value;
+        const rel = document.getElementById('personRelationship').value;
+        const saveBtn = document.getElementById('saveBtn');
+        
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Training Signatures...';
+        
+        try {
+            const response = await fetch('{% url "save_person" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}'
+                },
+                body: JSON.stringify({
+                    name: name,
+                    relationship: rel,
+                    photos: capturedPhotos
+                })
+            });
+            const data = await response.json();
+            
+            if(data.status === 'success') {
+                goToStep('Success');
+            } else {
+                showToast(data.message, 'danger');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-save me-2"></i> Finalize & Enroll';
+            }
+        } catch(e) {
+            showToast('Save error: ' + e.message, 'danger');
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fas fa-save me-2"></i> Finalize & Enroll';
+        }
+    }
+
+    function showToast(message, type) {
+        // Simple alert for now, could be dynamic toast
+        const label = document.getElementById('qualityLabel');
+        label.innerText = message;
+        label.className = `badge bg-${type}`;
+    }
+</script>
+{% endblock %}

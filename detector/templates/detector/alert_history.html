@@ -1,0 +1,265 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alert History - Smart CCTV</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --primary-accent: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(239, 68, 68, 0.1) 0px, transparent 50%);
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .glass-panel {
+            background: var(--surface-color);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .dashboard-nav {
+            padding: 15px 30px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-brand {
+            font-weight: 700;
+            font-size: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: white;
+            text-decoration: none;
+        }
+        
+        .nav-brand i { color: var(--primary-accent); }
+        .nav-brand:hover { color: white; }
+
+        .alert-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.2s;
+            height: 100%;
+        }
+
+        .alert-card:hover {
+            background: rgba(255,255,255,0.08);
+            transform: translateY(-5px);
+            border-color: rgba(239, 68, 68, 0.3);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .alert-img-container {
+            width: 100%;
+            height: 200px;
+            background: #000;
+            position: relative;
+        }
+
+        .alert-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .no-img {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: var(--text-muted);
+            background: #1e293b;
+        }
+
+        .alert-details {
+            padding: 15px;
+        }
+
+        .time-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 0.8rem;
+            margin-bottom: 10px;
+            color: #cbd5e1;
+        }
+
+        .pagination .page-link {
+            background-color: rgba(255,255,255,0.05);
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-accent);
+            border-color: var(--primary-accent);
+        }
+
+        .pagination .page-link:hover {
+            background-color: rgba(255,255,255,0.1);
+        }
+
+    </style>
+</head>
+<body>
+
+    <nav class="dashboard-nav">
+        <a href="{% url 'index' %}" class="nav-brand">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Dashboard</span>
+        </a>
+        <div class="text-white fw-bold fs-5 d-flex align-items-center gap-3">
+            <div><i class="fas fa-history text-warning me-2"></i> System Alert History</div>
+            {% if page_obj %}
+            <form action="{% url 'clear_alert_history' %}" method="post" class="m-0" onsubmit="return confirm('Are you sure you want to delete all alert history? This cannot be undone.');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                    <i class="fas fa-trash-alt me-1"></i> Clear All
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="container mb-5">
+        {% if messages %}
+        <div class="mb-4">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show bg-opacity-75" role="alert" style="background-color: var(--surface-color); border: 1px solid var(--border-color); color: var(--text-main);">
+                    {{ message }}
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="glass-panel mb-4">
+            <form method="GET" action="{% url 'alert_history' %}" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">Filter by Camera</label>
+                    <select name="camera" class="form-select bg-dark text-white border-secondary">
+                        <option value="">All Cameras</option>
+                        {% for cam in cameras %}
+                        <option value="{{ cam.id }}" {% if selected_camera == cam.id %}selected{% endif %}>{{ cam.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label text-muted small">Filter by Date</label>
+                    <input type="date" name="date" class="form-control bg-dark text-white border-secondary" value="{{ selected_date }}">
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-2"></i> Apply Filters</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="glass-panel">
+            <div class="row g-4">
+                {% if page_obj %}
+                    {% for alert in page_obj %}
+                    <div class="col-12 col-md-6 col-lg-4 col-xl-3">
+                        <div class="alert-card">
+                            <div class="alert-img-container">
+                                {% if alert.image %}
+                                <img src="{{ alert.image.url }}" alt="Intrusion" class="alert-img">
+                                {% else %}
+                                <div class="no-img"><i class="fas fa-camera-slash"></i></div>
+                                {% endif %}
+                                <div style="position:absolute; top:10px; right:10px; background:rgba(239, 68, 68, 0.8); color:white; padding:2px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">
+                                    ALERT
+                                </div>
+                            </div>
+                            <div class="alert-details d-flex justify-content-between align-items-end mt-2">
+                                <div>
+                                    <div class="time-badge"><i class="far fa-clock"></i> {{ alert.timestamp|date:"M d, Y H:i:s" }}</div>
+                                    <h5 class="text-danger mb-0" style="font-size: 0.95rem;">{{ alert.details }}</h5>
+                                    {% if alert.camera %}
+                                    <small class="text-muted"><i class="fas fa-video"></i> {{ alert.camera.name }}</small>
+                                    {% endif %}
+                                </div>
+                                
+                                <form action="{% url 'delete_alert' alert.id %}" method="post" onsubmit="return confirm('Delete this alert?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Alert">
+                                        <i class="fas fa-trash-alt"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="col-12 text-center p-5">
+                        <i class="fas fa-shield-check text-success" style="font-size: 4rem; opacity: 0.5;"></i>
+                        <h3 class="mt-3 text-muted">No alerts found</h3>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}">&laquo; Previous</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">&laquo; Previous</span></li>
+                    {% endif %}
+                    
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item"><a class="page-link" href="?page={{ num }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_camera %}&camera={{ selected_camera }}{% endif %}{% if selected_date %}&date={{ selected_date }}{% endif %}">Next &raquo;</a></li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">Next &raquo;</span></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+</body>
+</html>
